@@ -1,4 +1,7 @@
-const fs = require("fs");
+const fs = require("fs");  // synchronous + callback style
+const fsPromises = require("fs/promises"); // promise style
+
+
 
 const books = [
     {title: "Dune", author: "Frank Herbert"},
