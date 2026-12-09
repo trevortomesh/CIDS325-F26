@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Lemonade Stand</title>
+<style>
+    body {
+        font-family: Arial, Helvetica, sans-serif;
+        max-width: 640px;
+        margin: 40px auto;
+        padding: 0 20px;
+        line-height: 1.6;
+        text-align: center;
+    }
+    #sellButton {
+        font-size: 28px;
+        padding: 24px 40px;
+        margin: 20px 0;
+        cursor: pointer;
+    }
+    .shop button {
+        font-size: 16px;
+        padding: 10px 18px;
+        margin: 6px;
+        cursor: pointer;
+    }
+    #score {
+        font-size: 20px;
+        font-weight: bold;
+    }
+</style>
+</head>
+<body>
+
+    <h1>Lemonade Stand</h1>
+
+    <p id="score">Cups sold: 0 | Cups per click: 1</p>
+
+    <button id="sellButton">Sell Lemonade</button>
+
+    <div class="shop">
+        <button id="juicerButton">Buy Better Juicer - 10 Cups</button>
+        <button id="helperButton">Hire Helper - 50 Cups</button>
+    </div>
+
+    <p id="helpersLine">Helpers: 0</p>
+
+<script>
+// -------------------------
+// STATE
+// (kept in separate variables — for now)
+// -------------------------
+
+/**
+ * Returns a new object representing the starting state of the lemonade stand.
+ * @returns {Object} The starting state of the lemonade stand.
+ */
+
+function startingState() {
+    return {
+        cups: 0,
+        cupsPerClick: 1,
+        juicerCost: 10,
+        helpers: 0,
+        helperCost: 50
+    };
+}
+
+let standState = startingState();
+
+// -------------------------
+// DOM ELEMENTS
+// -------------------------
+
+const score = document.getElementById("score");
+const sellButton = document.getElementById("sellButton");
+const juicerButton = document.getElementById("juicerButton");
+const helperButton = document.getElementById("helperButton");
+const helpersLine = document.getElementById("helpersLine");
+
+
+// -------------------------
+// DISPLAY
+// -------------------------
+
+function updateDisplay() {
+    score.textContent =
+        "Cups sold: " + standState.cups +
+        " | Cups per click: " + standState.cupsPerClick;
+
+    juicerButton.textContent =
+        "Buy Better Juicer - " + standState.juicerCost + " Cups";
+
+    helperButton.textContent =
+        "Hire Helper - " + standState.helperCost + " Cups";
+
+    helpersLine.textContent = "Helpers: " + standState.helpers;
+}
+
+
+// -------------------------
+// SELL LEMONADE
+// -------------------------
+
+sellButton.addEventListener("click", function () {
+    standState.cups += standState.cupsPerClick;
+
+    updateDisplay();
+});
+
+
+// -------------------------
+// BUY A BETTER JUICER
+// -------------------------
+
+juicerButton.addEventListener("click", function () {
+    if (standState.cups >= standState.juicerCost) {
+        standState.cups = standState.cups - standState.juicerCost;
+        standState.cupsPerClick++;
+        standState.juicerCost = standState.juicerCost * 2;
+
+        updateDisplay();
+    }
+});
+
+
+// -------------------------
+// HIRE A HELPER
+// -------------------------
+
+helperButton.addEventListener("click", function () {
+    if (standState.cups >= standState.helperCost) {
+        standState.cups = standState.cups - standState.helperCost;
+        standState.helpers++;
+        standState.helperCost = Math.round(standState.helperCost * 1.5);
+
+        updateDisplay();
+    }
+});
+
+
+// -------------------------
+// HELPERS SELL AUTOMATICALLY
+// (one cup per helper, every second)
+// -------------------------
+
+setInterval(function () {
+    if (standState.helpers > 0) {
+        standState.cups = standState.cups + standState.helpers;
+
+        updateDisplay();
+    }
+}, 1000);
+
+
+// Initial display
+updateDisplay();
+</script>
+
+</body>
+</html>
