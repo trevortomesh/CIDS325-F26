@@ -45,17 +45,19 @@
 
     <p id="helpersLine">Helpers: 0</p>
 
+    <p>Progress saves automatically. <span id="lastSaved"></span></p>
+    <p><button id="resetButton">Start Over</button></p>
+
 <script>
 // -------------------------
 // STATE
-// (kept in separate variables — for now)
+// (one object for the whole stand)
 // -------------------------
 
 /**
- * Returns a new object representing the starting state of the lemonade stand.
- * @returns {Object} The starting state of the lemonade stand.
+ * Creates a fresh state for a new lemonade stand.
+ * @returns {Object} The starting state.
  */
-
 function startingState() {
     return {
         cups: 0,
@@ -68,6 +70,7 @@ function startingState() {
 
 let standState = startingState();
 
+
 // -------------------------
 // DOM ELEMENTS
 // -------------------------
@@ -77,12 +80,17 @@ const sellButton = document.getElementById("sellButton");
 const juicerButton = document.getElementById("juicerButton");
 const helperButton = document.getElementById("helperButton");
 const helpersLine = document.getElementById("helpersLine");
+const lastSaved = document.getElementById("lastSaved");
+const resetButton = document.getElementById("resetButton");
 
 
 // -------------------------
 // DISPLAY
 // -------------------------
 
+/**
+ * Renders the stand on the page from the current state object.
+ */
 function updateDisplay() {
     score.textContent =
         "Cups sold: " + standState.cups +
@@ -95,6 +103,41 @@ function updateDisplay() {
         "Hire Helper - " + standState.helperCost + " Cups";
 
     helpersLine.textContent = "Helpers: " + standState.helpers;
+}
+
+
+// -------------------------
+// SAVE AND LOAD
+// (talking to the server)
+// -------------------------
+
+/**
+ * Sends the stand's current state to the server to be saved.
+ * @returns {Promise<void>} Resolves once the server has responded.
+ */
+async function saveStand() {
+    await fetch("/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(standState)
+    });
+
+    lastSaved.textContent =
+        "Last saved " + new Date().toLocaleTimeString();
+}
+
+/**
+ * Asks the server for the saved state and restores it, if one exists.
+ * @returns {Promise<void>} Resolves once the state has been restored
+ *          or it is known that no save exists.
+ */
+async function loadStand() {
+    const response = await fetch("/load");
+    const saved = await response.json();
+
+    if (saved !== null) {
+        standState = saved;
+    }
 }
 
 
@@ -120,6 +163,7 @@ juicerButton.addEventListener("click", function () {
         standState.juicerCost = standState.juicerCost * 2;
 
         updateDisplay();
+        saveStand();        // the purchase matters: save it now
     }
 });
 
@@ -134,6 +178,30 @@ helperButton.addEventListener("click", function () {
         standState.helpers++;
         standState.helperCost = Math.round(standState.helperCost * 1.5);
 
+        updateDisplay();
+        saveStand();        // the purchase matters: save it now
+    }
+});
+
+
+// -------------------------
+// START OVER
+// -------------------------
+
+/**
+ * Handles the Start Over button: asks for confirmation, tells the
+ * server to delete the save, and resets the local state.
+ * @returns {Promise<void>}
+ */
+resetButton.addEventListener("click", async function () {
+    const sure = confirm(
+        "Start over? This deletes your saved stand " +
+        "and cannot be undone."
+    );
+
+    if (sure) {
+        await fetch("/reset", { method: "POST" });
+        standState = startingState();
         updateDisplay();
     }
 });
@@ -153,8 +221,22 @@ setInterval(function () {
 }, 1000);
 
 
-// Initial display
-updateDisplay();
+// -------------------------
+// START THE STAND
+// -------------------------
+
+/**
+ * Starts the stand: restore any saved state first, then render
+ * and start the autosave timer.
+ * @returns {Promise<void>}
+ */
+async function startStand() {
+    await loadStand();                 // 1. restore (or stay fresh)
+    updateDisplay();                   // 2. only now draw the stand
+    setInterval(saveStand, 20000);     // 3. and start autosaving
+}
+
+startStand();
 </script>
 
 </body>
